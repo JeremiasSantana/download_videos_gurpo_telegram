@@ -1,0 +1,9 @@
+# Dependências Python do app Android (instaladas no APK pelo Chaquopy).
+# uvicorn SEM o extra [standard]: os aceleradores nativos dele
+# (uvloop, httptools) não têm roda pra Android; sem eles o uvicorn
+# roda puro Python, mais que suficiente pra um servidor local.
+fastapi>=0.115,<0.116
+pydantic>=2.7,<3
+uvicorn>=0.30
+telethon>=1.45
+python-dotenv>=1.0

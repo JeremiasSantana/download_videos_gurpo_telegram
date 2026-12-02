@@ -1,0 +1,9 @@
+# Gerados na build pela tarefa copiarPythonDoRepo (fontes: ../../uteis e ../../web)
+/app/src/main/python/uteis/
+/app/src/main/python/web/
+
+# Android/Gradle
+/.gradle/
+/app/build/
+/local.properties
+*.apk

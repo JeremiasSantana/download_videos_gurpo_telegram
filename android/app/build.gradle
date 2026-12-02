@@ -1,0 +1,66 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    id "com.chaquo.python"
+}
+
+android {
+    namespace "com.jeremias.baixador"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.jeremias.baixador"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+
+        // Python 3.12 no Chaquopy é 64 bits: celular atual (arm64)
+        // e emulador de PC (x86_64).
+        ndk {
+            abiFilters "arm64-v8a", "x86_64"
+        }
+
+        python {
+            version "3.12"
+            pip {
+                install "-r", "requirements.txt"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+// Copia o núcleo (uteis/) e a frente web (web/) — fontes únicos na
+// raiz do repo — pra dentro de src/main/python antes de compilar.
+// Nada é duplicado no Git: as cópias são geradas a cada build e
+// estão no .gitignore da pasta android/.
+def copiarPython = tasks.register("copiarPythonDoRepo", Copy) {
+    from("../../uteis") {
+        into "uteis"
+        exclude "**/__pycache__/**"
+    }
+    from("../../web") {
+        into "web"
+        exclude "**/__pycache__/**"
+        exclude "README.md"
+    }
+    into "src/main/python"
+}
+
+tasks.named("preBuild") {
+    dependsOn(copiarPython)
+}
