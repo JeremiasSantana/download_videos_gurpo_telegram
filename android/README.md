@@ -15,9 +15,12 @@ Sem servidor, sem conta logada fora do aparelho.
   pra pasta de downloads do app, e sobe o `web.app` (o mesmo backend
   da versão web) com uvicorn puro Python.
 - O núcleo (`uteis/`) e a web (`web/`) **não são copiados à mão**:
-  a tarefa `copiarPythonDoRepo` do Gradle copia os dois da raiz do
-  repo pra dentro do app na hora de compilar. Fonte único continua
-  sendo a raiz do repo; mexer neles é decisão da conversa Central.
+  eles são copiados da raiz do repo pra `app/src/main/python/`
+  antes da compilação — no GitHub Actions, por um passo do
+  workflow; localmente, pelo script `preparar-fontes.sh`. (Fazer
+  essa cópia numa tarefa do Gradle gerou dependência circular
+  com as tarefas do Chaquopy.) Fonte único continua sendo a
+  raiz do repo; mexer neles é decisão da conversa Central.
 
 ## Onde ficam as coisas no celular
 
@@ -35,10 +38,16 @@ e Python 3.12 no PATH da máquina de build (exigência do Chaquopy).
 
 ```bash
 cd android
+./preparar-fontes.sh                  # copia uteis/ + web/ da raiz
 gradle wrapper --gradle-version 8.7   # só na primeira vez
 ./gradlew assembleDebug
 # APK em: app/build/outputs/apk/debug/app-debug.apk
 ```
+
+O caminho normal hoje é o GitHub Actions (workflow
+`.github/workflows/android.yml`): cada push em `android/**`,
+`uteis/**` ou `web/**` compila e deixa o APK como artefato
+`baixador-telegram-apk` na página da execução.
 
 Versões fixas: Gradle 8.7, AGP 8.5.2, Kotlin 1.9.24, Chaquopy 16.0.0,
 Python 3.12 (64 bits: `arm64-v8a` + `x86_64`).

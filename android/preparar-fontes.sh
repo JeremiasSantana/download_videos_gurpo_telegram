@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Copia o núcleo (uteis/) e a frente web (web/) da raiz do repo
+# pra dentro do app Android (src/main/python), pra build LOCAL.
+# No GitHub Actions essa cópia é um passo do workflow.
+# As cópias são geradas (estão no .gitignore) — o fonte de verdade
+# continua sendo a raiz do repo. Rode a partir de qualquer pasta:
+set -e
+
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+RAIZ="$(dirname "$AQUI")"
+DESTINO="$AQUI/app/src/main/python"
+
+rm -rf "$DESTINO/uteis" "$DESTINO/web"
+cp -r "$RAIZ/uteis" "$DESTINO/uteis"
+cp -r "$RAIZ/web" "$DESTINO/web"
+find "$DESTINO/uteis" "$DESTINO/web" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+rm -f "$DESTINO/web/README.md"
+
+echo "Fontes copiados: $DESTINO/uteis e $DESTINO/web"

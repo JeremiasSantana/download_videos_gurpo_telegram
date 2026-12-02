@@ -47,31 +47,9 @@ android {
     }
 }
 
-// Copia o núcleo (uteis/) e a frente web (web/) — fontes únicos na
-// raiz do repo — pra dentro de src/main/python antes de compilar.
-// Nada é duplicado no Git: as cópias são geradas a cada build e
-// estão no .gitignore da pasta android/.
-def copiarPython = tasks.register("copiarPythonDoRepo", Copy) {
-    from("../../uteis") {
-        into "uteis"
-        exclude "**/__pycache__/**"
-    }
-    from("../../web") {
-        into "web"
-        exclude "**/__pycache__/**"
-        exclude "README.md"
-    }
-    into "src/main/python"
-}
-
-tasks.named("preBuild") {
-    dependsOn(copiarPython)
-}
-
-// As tarefas do Chaquopy leem os arquivos de src/main/python
-// (requirements.txt e os fontes copiados). Sem a dependência
-// explícita, o Gradle 8.7 barra a build por "implicit dependency"
-// (erro da 2ª compilação).
-tasks.matching { it.name.contains("Python") }.configureEach {
-    dependsOn(copiarPython)
-}
+// O núcleo (uteis/) e a frente web (web/) são copiados pra dentro
+// de src/main/python ANTES do Gradle rodar — no GitHub Actions é
+// um passo do workflow; localmente, é o script preparar-fontes.sh.
+// Tentar fazer essa cópia numa tarefa do Gradle gerou dependência
+// implícita/circular com as tarefas do Chaquopy (compilações 2 e 3),
+// por isso a cópia fica fora do Gradle de propósito.
