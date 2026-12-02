@@ -105,7 +105,7 @@ class MainActivity : Activity() {
         rolagem.addView(coluna)
 
         val titulo = TextView(this)
-        titulo.text = "Baixador de Vídeos do Telegram"
+        titulo.text = "Baixador videos telegram"
         titulo.textSize = 23f
         titulo.setTextColor(corTexto)
         titulo.setTypeface(null, Typeface.BOLD)
