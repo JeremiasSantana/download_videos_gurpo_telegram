@@ -24,7 +24,10 @@ android {
         python {
             version "3.12"
             pip {
-                install "-r", "requirements.txt"
+                // Caminho absoluto: o pip do Chaquopy NÃO roda a
+                // partir de src/main/python, então "requirements.txt"
+                // sozinho não é encontrado (erro da 1ª compilação).
+                install "-r", "${projectDir}/src/main/python/requirements.txt"
             }
         }
     }
