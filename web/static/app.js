@@ -288,16 +288,26 @@ async function atualizarStatus() {
 
 $("btn-codigo").addEventListener("click", async () => {
   mostrarErro("");
+  // Trava o botão enquanto envia: sem isso, clicar de novo no
+  // meio da espera pede OUTRO código e invalida o anterior —
+  // e a espera sem nenhum sinal parecia "não executou nada".
+  const botao = $("btn-codigo");
+  botao.disabled = true;
+  $("status").textContent = "Enviando código… aguarde, pode levar até 1 minuto. Não clique de novo.";
   try {
     const r = await chamar("/api/login/codigo", jsonPost({ telefone: $("telefone").value }));
     if (r.autorizado) { atualizarStatus(); return; }
     $("confirmar").hidden = false;
-    $("status").textContent = "Código enviado. Confira no Telegram.";
+    $("status").textContent = "Código enviado. Confira no Telegram (chega como mensagem no app oficial).";
   } catch (e) { mostrarErro(e.message); }
+  finally { botao.disabled = false; }
 });
 
 $("btn-confirmar").addEventListener("click", async () => {
   mostrarErro("");
+  const botao = $("btn-confirmar");
+  botao.disabled = true;
+  $("status").textContent = "Confirmando login… aguarde.";
   try {
     const corpo = { codigo: $("codigo").value };
     if (!$("campo-senha").hidden) corpo.senha = $("senha").value;
@@ -309,6 +319,7 @@ $("btn-confirmar").addEventListener("click", async () => {
     }
     atualizarStatus();
   } catch (e) { mostrarErro(e.message); }
+  finally { botao.disabled = false; }
 });
 
 // ---------- Destino / tópicos ----------

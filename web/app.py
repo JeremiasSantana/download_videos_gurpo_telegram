@@ -34,7 +34,13 @@ from fastapi.responses import FileResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 from telethon import TelegramClient  # noqa: E402
-from telethon.errors import SessionPasswordNeededError  # noqa: E402
+from telethon.errors import (  # noqa: E402
+    FloodWaitError,
+    PhoneCodeExpiredError,
+    PhoneCodeInvalidError,
+    PhoneNumberInvalidError,
+    SessionPasswordNeededError,
+)
 
 from uteis.funcoes import arquivos  # noqa: E402
 from uteis.funcoes.baixador import OpcoesDownload, baixar_destino  # noqa: E402
@@ -117,13 +123,25 @@ def _obter_config():
     return _config
 
 
+# Limite de espera de cada tentativa de login. Sem limite, o
+# Telethon fica tentando de novo por minutos quando a conexão
+# cai (comum no celular) e a página parece "não executar nada".
+_TEMPO_LIMITE_LOGIN = 45
+
+
 async def _obter_cliente():
     """Cria (se preciso) e conecta o cliente do Telethon."""
     global _cliente
     config = _obter_config()
     if _cliente is None:
         _cliente = TelegramClient(
-            config.nome_sessao, config.api_id, config.api_hash
+            config.nome_sessao,
+            config.api_id,
+            config.api_hash,
+            timeout=15,
+            request_retries=3,
+            connection_retries=3,
+            retry_delay=2,
         )
     if not _cliente.is_connected():
         try:
@@ -138,6 +156,36 @@ async def _obter_cliente():
                 ),
             ) from erro
     return _cliente
+
+
+async def _recriar_cliente():
+    """Descarta o cliente atual e cria um novo, do zero.
+
+    Usado quando a conexão morreu no meio do login (a sessão
+    continua a mesma — o arquivo *.session é reaproveitado,
+    então o código já enviado continua valendo).
+    """
+    global _cliente
+    if _cliente is not None:
+        try:
+            await _cliente.disconnect()
+        except Exception:
+            pass
+        _cliente = None
+    return await _obter_cliente()
+
+
+def _normalizar_telefone(telefone):
+    """Deixa o telefone no formato internacional (+55...)."""
+    limpo = (
+        telefone.replace(" ", "")
+        .replace("-", "")
+        .replace("(", "")
+        .replace(")", "")
+    )
+    if limpo and not limpo.startswith("+"):
+        limpo = "+" + limpo
+    return limpo
 
 
 async def _cliente_autorizado():
@@ -283,19 +331,64 @@ async def login_codigo(pedido: PedidoCodigo):
     if await cliente.is_user_authorized():
         _agendar_carga_conversas()
         return {"autorizado": True}
-    telefone = pedido.telefone.strip()
+    telefone = _normalizar_telefone(pedido.telefone.strip())
     if not telefone:
         raise HTTPException(status_code=400, detail="Informe o telefone.")
-    try:
-        enviado = await cliente.send_code_request(telefone)
-    except Exception as erro:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Não consegui enviar o código: {erro}",
-        ) from erro
-    _login_pendente["telefone"] = telefone
-    _login_pendente["hash"] = enviado.phone_code_hash
-    return {"autorizado": False, "codigo_enviado": True}
+
+    # Até duas tentativas: se a primeira morrer por conexão ou
+    # demora (o sintoma clássico no celular: "cliquei e nada
+    # aconteceu"), recria o cliente e tenta de novo antes de
+    # desistir — sem o usuário precisar clicar outra vez (um
+    # clique novo pediria OUTRO código e invalidaria este).
+    ultimo_erro = None
+    for tentativa in (1, 2):
+        try:
+            enviado = await asyncio.wait_for(
+                cliente.send_code_request(telefone),
+                timeout=_TEMPO_LIMITE_LOGIN,
+            )
+            _login_pendente["telefone"] = telefone
+            _login_pendente["hash"] = enviado.phone_code_hash
+            logger.info(
+                "Código de login enviado (tentativa %d).", tentativa
+            )
+            return {"autorizado": False, "codigo_enviado": True}
+        except FloodWaitError as erro:
+            minutos = max(1, round(erro.seconds / 60))
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "O Telegram bloqueou novos pedidos de código "
+                    "por excesso de tentativas. Aguarde cerca de "
+                    f"{minutos} min e tente de novo, uma vez só."
+                ),
+            ) from erro
+        except PhoneNumberInvalidError as erro:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Número não aceito pelo Telegram. Confira DDI "
+                    "+ DDD + número (ex.: +55 71 99999-9999)."
+                ),
+            ) from erro
+        except Exception as erro:
+            ultimo_erro = erro
+            logger.warning(
+                "Envio do código falhou (tentativa %d): %s",
+                tentativa,
+                erro,
+            )
+            if tentativa == 1:
+                cliente = await _recriar_cliente()
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "Não consegui enviar o código: a conexão com o "
+            "Telegram falhou duas vezes. Confira a internet do "
+            "aparelho e tente de novo. "
+            f"Detalhe técnico: {ultimo_erro}"
+        ),
+    )
 
 
 class PedidoConfirmar(BaseModel):
@@ -315,20 +408,40 @@ async def login_confirmar(pedido: PedidoConfirmar):
             detail="Peça o código primeiro (passo 1).",
         )
     try:
-        await cliente.sign_in(
-            _login_pendente["telefone"],
-            pedido.codigo.strip(),
-            phone_code_hash=_login_pendente["hash"],
+        await asyncio.wait_for(
+            cliente.sign_in(
+                _login_pendente["telefone"],
+                pedido.codigo.strip(),
+                phone_code_hash=_login_pendente["hash"],
+            ),
+            timeout=_TEMPO_LIMITE_LOGIN,
         )
     except SessionPasswordNeededError:
         if not pedido.senha:
             return {"autorizado": False, "precisa_senha": True}
         try:
-            await cliente.sign_in(password=pedido.senha)
+            await asyncio.wait_for(
+                cliente.sign_in(password=pedido.senha),
+                timeout=_TEMPO_LIMITE_LOGIN,
+            )
         except Exception as erro:
             raise HTTPException(
                 status_code=400, detail=f"Senha não aceita: {erro}"
             ) from erro
+    except PhoneCodeInvalidError as erro:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Código não aceito. Use o código MAIS RECENTE que "
+                "chegou: pedir o código de novo invalida os "
+                "anteriores."
+            ),
+        ) from erro
+    except PhoneCodeExpiredError as erro:
+        raise HTTPException(
+            status_code=400,
+            detail="O código expirou. Peça um código novo e use ele.",
+        ) from erro
     except Exception as erro:
         raise HTTPException(
             status_code=400, detail=f"Código não aceito: {erro}"
