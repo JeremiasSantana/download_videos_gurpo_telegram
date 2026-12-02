@@ -104,6 +104,14 @@ class MainActivity : Activity() {
         coluna.setPadding(dp(16), dp(16), dp(16), dp(16))
         rolagem.addView(coluna)
 
+        // A logo dele (marca própria) no topo da tela inicial.
+        val logo = android.widget.ImageView(this)
+        logo.setImageResource(R.mipmap.ic_launcher_foreground)
+        val paramsLogo = LinearLayout.LayoutParams(dp(120), dp(120))
+        paramsLogo.gravity = android.view.Gravity.CENTER_HORIZONTAL
+        logo.layoutParams = paramsLogo
+        coluna.addView(logo)
+
         val titulo = TextView(this)
         titulo.text = "Baixador videos telegram"
         titulo.textSize = 23f
