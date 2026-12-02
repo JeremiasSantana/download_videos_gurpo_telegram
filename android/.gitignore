@@ -10,3 +10,7 @@
 
 # Chave de assinatura restaurada a partir de debug.keystore.b64
 /app/debug.keystore
+
+# Ícones gerados a partir da logo (gerar-icones.py, na compilação)
+/app/src/main/res/mipmap-*/
+/app/src/main/res/drawable/ic_launcher_background.xml

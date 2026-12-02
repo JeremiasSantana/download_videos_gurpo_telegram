@@ -16,6 +16,16 @@ cp -r "$RAIZ/web" "$DESTINO/web"
 find "$DESTINO/uteis" "$DESTINO/web" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 rm -f "$DESTINO/web/README.md"
 
+# Gera os ícones do app a partir da logo (se houver Python+Pillow).
+if [ -f "$AQUI/logo-fonte.b64" ]; then
+    base64 -d "$AQUI/logo-fonte.b64" > /tmp/logo-baixador.png
+    if python3 -c "import PIL" 2>/dev/null; then
+        python3 "$AQUI/gerar-icones.py" /tmp/logo-baixador.png
+    else
+        echo "AVISO: Pillow não encontrado — ícones não gerados."
+    fi
+fi
+
 # Restaura a chave de assinatura fixa (se ainda não existir).
 if [ ! -f "$AQUI/app/debug.keystore" ] && [ -f "$AQUI/debug.keystore.b64" ]; then
     base64 -d "$AQUI/debug.keystore.b64" > "$AQUI/app/debug.keystore"

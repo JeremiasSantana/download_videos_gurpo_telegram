@@ -14,6 +14,15 @@ segue o **mesmo tema dark da tela interna**: degradê verde-escuro/
 preto, painel arredondado, campos em pílula escuros e botão
 principal azul Telegram — as mesmas cores do `web/static/style.css`.
 
+## Ícone do app (a marca do Jeremias)
+
+O ícone é a **logo dele** (cobra Python + engrenagem + avião do
+Telegram, azul neon). A imagem-fonte vai pro Git codificada em
+`logo-fonte.b64` (o conector do GitHub só sobe texto) e o script
+`gerar-icones.py` gera os ícones (legado + adaptável) na
+compilação — no workflow, num passo antes de compilar; localmente,
+dentro do `preparar-fontes.sh`. Os PNGs gerados ficam fora do Git.
+
 ## Assinatura (atualizações por cima)
 
 O app usa uma **chave de assinatura fixa** (a chave de debug padrão
