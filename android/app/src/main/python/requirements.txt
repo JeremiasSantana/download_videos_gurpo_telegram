@@ -2,8 +2,15 @@
 # uvicorn SEM o extra [standard]: os aceleradores nativos dele
 # (uvloop, httptools) não têm roda pra Android; sem eles o uvicorn
 # roda puro Python, mais que suficiente pra um servidor local.
+#
+# pydantic FIXO na v1: o núcleo da v2 (pydantic-core) é Rust e não
+# tem roda pra Android no Chaquopy — o pip tentou compilar o fonte
+# e quebrou a 5ª compilação. A v1 é Python puro e o FastAPI 0.115
+# trabalha com as duas; o backend web (web/app.py) foi testado com
+# ela (status, página e validação dos pedidos OK). Na versão de
+# PC (web/requirements.txt) segue o pydantic v2, sem mudança.
 fastapi>=0.115,<0.116
-pydantic>=2.7,<3
+pydantic==1.10.19
 uvicorn>=0.30
 telethon>=1.45
 python-dotenv>=1.0
