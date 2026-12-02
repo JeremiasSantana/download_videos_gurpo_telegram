@@ -67,3 +67,11 @@ def copiarPython = tasks.register("copiarPythonDoRepo", Copy) {
 tasks.named("preBuild") {
     dependsOn(copiarPython)
 }
+
+// As tarefas do Chaquopy leem os arquivos de src/main/python
+// (requirements.txt e os fontes copiados). Sem a dependência
+// explícita, o Gradle 8.7 barra a build por "implicit dependency"
+// (erro da 2ª compilação).
+tasks.matching { it.name.contains("Python") }.configureEach {
+    dependsOn(copiarPython)
+}
