@@ -33,6 +33,14 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Copiar o núcleo e a web pra dentro do app
+        run: |
+          rm -rf android/app/src/main/python/uteis android/app/src/main/python/web
+          cp -r uteis android/app/src/main/python/uteis
+          cp -r web android/app/src/main/python/web
+          find android/app/src/main/python/uteis android/app/src/main/python/web -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+          rm -f android/app/src/main/python/web/README.md
+
       - name: Gerar o wrapper e compilar o APK (debug)
         working-directory: android
         run: |
