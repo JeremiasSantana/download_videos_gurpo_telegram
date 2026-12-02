@@ -16,4 +16,10 @@ cp -r "$RAIZ/web" "$DESTINO/web"
 find "$DESTINO/uteis" "$DESTINO/web" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 rm -f "$DESTINO/web/README.md"
 
+# Restaura a chave de assinatura fixa (se ainda não existir).
+if [ ! -f "$AQUI/app/debug.keystore" ] && [ -f "$AQUI/debug.keystore.b64" ]; then
+    base64 -d "$AQUI/debug.keystore.b64" > "$AQUI/app/debug.keystore"
+    echo "Chave de assinatura restaurada: $AQUI/app/debug.keystore"
+fi
+
 echo "Fontes copiados: $DESTINO/uteis e $DESTINO/web"

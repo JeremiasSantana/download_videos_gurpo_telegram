@@ -5,6 +5,25 @@ O Python roda dentro do próprio celular — núcleo Telethon + backend
 FastAPI em `127.0.0.1:8765` — e a tela é a mesma página da versão web.
 Sem servidor, sem conta logada fora do aparelho.
 
+O nome exibido do app é **Baixador de Vídeos do Telegram** e o arquivo
+entregue é `Baixador de Vídeos do Telegram.apk`.
+
+A tela de credenciais da primeira abertura é nativa (Kotlin), mas
+segue o **mesmo tema dark da tela interna**: degradê verde-escuro/
+preto, painel arredondado, campos em pílula escuros e botão
+principal azul Telegram — as mesmas cores do `web/static/style.css`.
+
+## Assinatura (atualizações por cima)
+
+O app usa uma **chave de assinatura fixa** (a chave de debug padrão
+do Android), guardada codificada em `debug.keystore.b64` e
+restaurada na compilação pelo workflow (ou pelo
+`preparar-fontes.sh`). Com a chave sempre igual, **atualizações
+futuras instalam por cima**, sem desinstalar e sem perder login
+nem vídeos. Atenção: o APK v1 (teste) foi assinado com a chave
+temporária do GitHub Actions, então a passagem dele para a v1.1
+exige desinstalar uma única vez; da v1.1 em diante, é só por cima.
+
 ## Como funciona
 
 - `app/src/main/java/.../MainActivity.kt` — tela do app. Na primeira
@@ -47,7 +66,7 @@ gradle wrapper --gradle-version 8.7   # só na primeira vez
 O caminho normal hoje é o GitHub Actions (workflow
 `.github/workflows/android.yml`): cada push em `android/**`,
 `uteis/**` ou `web/**` compila e deixa o APK como artefato
-`baixador-telegram-apk` na página da execução.
+`Baixador de Videos do Telegram` na página da execução.
 
 Versões fixas: Gradle 8.7, AGP 8.5.2, Kotlin 1.9.24, Chaquopy 16.0.0,
 Python 3.12 (64 bits: `arm64-v8a` + `x86_64`).

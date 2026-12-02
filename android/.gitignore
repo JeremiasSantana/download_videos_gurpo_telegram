@@ -7,3 +7,6 @@
 /app/build/
 /local.properties
 *.apk
+
+# Chave de assinatura restaurada a partir de debug.keystore.b64
+/app/debug.keystore
