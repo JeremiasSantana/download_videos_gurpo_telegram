@@ -35,21 +35,32 @@ jobs:
 
       - name: Copiar o núcleo e a web pra dentro do app
         run: |
-          rm -rf android/app/src/main/python/uteis android/app/src/main/python/web
+          mkdir -p android/app/src/main/python
           cp -r uteis android/app/src/main/python/uteis
           cp -r web android/app/src/main/python/web
-          find android/app/src/main/python/uteis android/app/src/main/python/web -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          rm -f android/app/src/main/python/web/README.md
+          ls -R android/app/src/main/python
+
+      - name: Gerar os ícones do app a partir da logo
+        run: |
+          pip install pillow
+          base64 -d android/logo-fonte.b64 > /tmp/logo.png
+          python3 android/gerar-icones.py /tmp/logo.png
+
+      - name: Restaurar a chave de assinatura fixa
+        working-directory: android
+        run: base64 -d debug.keystore.b64 > app/debug.keystore
 
       - name: Gerar o wrapper e compilar o APK (debug)
-        working-directory: android
         run: |
-          gradle wrapper --gradle-version 8.7
-          ./gradlew assembleDebug --stacktrace
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-      - name: Publicar o APK como artefato
+      - name: Renomear o APK com o nome do app
+        run: cp "android/app/build/outputs/apk/debug/app-debug.apk" "android/app/build/outputs/apk/debug/Baixador videos telegram.apk"
+
+      - name: Enviar APK como artefato
         uses: actions/upload-artifact@v4
         with:
-          name: baixador-telegram-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: Baixador videos telegram
+          path: "android/app/build/outputs/apk/debug/Baixador videos telegram.apk"
