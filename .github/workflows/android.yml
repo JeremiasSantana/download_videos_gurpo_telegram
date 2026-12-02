@@ -53,6 +53,7 @@ jobs:
       - name: Gerar o wrapper e compilar o APK (debug)
         run: |
           cd android
+          gradle wrapper --gradle-version 8.7
           chmod +x gradlew
           ./gradlew assembleDebug
 
